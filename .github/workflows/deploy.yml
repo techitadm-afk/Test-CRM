@@ -90,6 +90,12 @@ jobs:
           docker rollout --help > /dev/null 2>&1 || { echo "::error::docker-rollout plugin is not installed on the server (deploy/README.md)"; exit 1; }
           missing=$(grep -E '^(DJANGO_SECRET_KEY|POSTGRES_PASSWORD|WEBHOOK_TOKEN|SMARTFLO_TOKEN|LEAD_AGENT_WEBHOOK_TOKEN|IMAGE_REPO)=$' .env || true)
           if [ -n "$missing" ]; then echo "::error::Empty values in /opt/ktcrm/.env: $missing"; exit 1; fi
+          # The app runs as uid 1000 and writes to these bind-mounted folders (uploads, beat schedule).
+          for d in docker-data/media docker-data/celerybeat_data; do
+            if [ ! -d "$d" ] || [ "$(stat -c %u "$d")" != 1000 ]; then
+              echo "::error::/opt/ktcrm/$d must exist and belong to uid 1000. Run: sudo mkdir -p /opt/ktcrm/$d && sudo chown -R 1000:1000 /opt/ktcrm/$d"; exit 1
+            fi
+          done
           echo "IMAGE_REPO=$(grep '^IMAGE_REPO=' .env | cut -d= -f2)" >> "$GITHUB_ENV"
           echo "PREV_TAG=$(grep '^IMAGE_TAG=' .env | cut -d= -f2)" >> "$GITHUB_ENV"
           port=$(grep '^TRAEFIK_PORT=' .env | cut -d= -f2)
