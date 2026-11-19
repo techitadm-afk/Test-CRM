@@ -38,6 +38,9 @@ docker rollout --help      # must print the usage
 mkdir -p /opt/ktcrm/backups && cd /opt/ktcrm
 # copy docker-compose.infra.yml, docker-compose.app.yml and .env.example here, then:
 cp .env.example .env && chmod 600 .env
+# The app containers run as uid 1000 and write uploads and the beat schedule here:
+mkdir -p docker-data/media docker-data/celerybeat_data
+chown -R 1000:1000 docker-data/media docker-data/celerybeat_data
 openssl rand -hex 32       # run once per secret; paste each value into .env
 nano .env                  # fill every empty value; set IMAGE_REPO=ghcr.io/<owner>/<repo> (lowercase)
 
