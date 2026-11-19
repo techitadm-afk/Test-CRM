@@ -1,0 +1,16 @@
+<div class="widget-card">
+  <h3>{{ widget.label }}</h3>
+  <div class="kpi-total">{{ data.total|default:0 }}</div>
+  {% if data.breakdown %}
+  <table class="kpi-breakdown">
+    <tbody>
+      {% for row in data.breakdown %}
+      <tr>
+        <td>{% firstof row.source row.grade "-" %}</td>
+        <td>{{ row.count|default:0 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>

@@ -1,0 +1,73 @@
+# KT CRM - application: web x 4, Celery worker, Celery beat. All run the same image tag.
+# Updates: the Deploy workflow (or runbook Part B) runs migrations, then
+#   docker rollout -f docker-compose.app.yml --pre-stop-hook "touch /tmp/drain && sleep 25" web
+#   docker compose -f docker-compose.app.yml up -d --no-deps celery-worker celery-beat
+# docker rollout starts new web containers next to the old ones, waits until they are healthy,
+# drains the old ones (their health check fails, so Traefik stops sending them requests),
+# then removes them: no downtime.
+name: ${BRAND:?set BRAND in .env}-app
+
+x-app: &app
+  image: ${IMAGE_REPO:?set IMAGE_REPO in .env}:${IMAGE_TAG:?set IMAGE_TAG in .env}
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DJANGO_DEBUG: "0"
+    DJANGO_MIGRATE_ON_START: "0"
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    REDIS_URL: redis://redis:6379/0
+    PRESENCE_LAST_SEEN_TTL_SECONDS: "90"
+    PRESENCE_HEARTBEAT_SECONDS: "15"
+    PRESENCE_SYNC_INTERVAL_SECONDS: "15"
+    INTEGRATIONS_USE_CELERY: "1"
+    LEADS_USE_CELERY: "1"
+  networks:
+    - app-network
+
+services:
+  web:
+    <<: *app
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8000", "config.asgi:application"]
+    volumes:
+      # Knowledge-base uploads, shared by all replicas and kept across updates.
+      - ./docker-data/media:/app/media
+    deploy:
+      replicas: ${WEB_REPLICAS:-4}
+    # Time to finish open requests after "docker rollout" drains a container.
+    stop_grace_period: 30s
+    healthcheck:
+      # Unhealthy as soon as /tmp/drain exists, so Traefik stops routing to a container being replaced.
+      test: ["CMD-SHELL", "[ ! -f /tmp/drain ] && python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4)\" || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${APP_NETWORK:?set APP_NETWORK in .env}"
+      - "traefik.http.routers.${BRAND}.rule=Host(`${DOMAIN:?set DOMAIN in .env}`)"
+      - "traefik.http.routers.${BRAND}.entrypoints=web"
+      - "traefik.http.services.${BRAND}.loadbalancer.server.port=8000"
+
+  celery-worker:
+    <<: *app
+    command: ["celery", "-A", "config", "worker", "-l", "info"]
+    volumes:
+      - ./docker-data/media:/app/media
+    # Celery finishes the jobs it is running when asked to stop (warm shutdown).
+    stop_grace_period: 120s
+
+  celery-beat:
+    <<: *app
+    # Exactly ONE beat, ever: two would run every scheduled job twice.
+    command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/var/run/celery/celerybeat-schedule"]
+    volumes:
+      - ./docker-data/celerybeat_data:/var/run/celery
+    deploy:
+      replicas: 1
+
+networks:
+  app-network:
+    external: true
+    name: ${APP_NETWORK}

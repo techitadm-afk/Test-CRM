@@ -1,0 +1,49 @@
+<div class="dashboard-filters" id="dashboard-filters">
+  <label>Date Preset
+    <select id="filter-date-preset">
+      <option value="today">Today</option>
+      <option value="yesterday">Yesterday</option>
+      <option value="this_week">This Week</option>
+      <option value="this_month">This Month</option>
+      <option value="custom">Custom</option>
+    </select>
+  </label>
+  <label>Date From <input type="date" id="filter-date-from"></label>
+  <label>Date To <input type="date" id="filter-date-to"></label>
+  <label>Status
+    <select id="filter-status" multiple></select>
+  </label>
+  <label>Source
+    <select id="filter-source" multiple></select>
+  </label>
+  <label>Assigned User
+    <select id="filter-assigned-user" multiple></select>
+  </label>
+  <label>Team
+    <select id="filter-team" multiple></select>
+  </label>
+  <label>Grade
+    <select id="filter-grade" multiple></select>
+  </label>
+  <label>Language
+    <select id="filter-language" multiple></select>
+  </label>
+  <button type="button" id="dashboard-refresh" class="button">Refresh</button>
+    <button type="button" id="dashboard-clear-filters" class="button ml-2">Clear Filters</button>
+</div>
+
+{# Saved Filters panel #}
+<div class="mt-4 pt-3 border-t border-base-200 dark:border-base-800">
+  <div class="flex items-center justify-between mb-2">
+    <span class="text-xs font-semibold uppercase text-base-500">Saved Filters</span>
+    <button
+      type="button"
+      id="dashboard-save-filter-btn"
+      class="text-xs font-medium inline-flex items-center gap-1 rounded-default border border-base-200 bg-base-50 px-2 py-1 text-base-800 hover:bg-base-100 dark:border-base-700 dark:bg-base-900 dark:text-base-100 dark:hover:bg-base-800"
+    >+ Save Filter</button>
+  </div>
+  <div id="dashboard-saved-filters-list" class="dashboard-saved-filter-grid">
+    {# populated by saved_filters.js #}
+  </div>
+</div>
+

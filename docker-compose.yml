@@ -1,0 +1,168 @@
+services:
+  traefik:
+    image: traefik:v3.7.0
+    container_name: ktcrm-traefik
+    restart: unless-stopped
+    command:
+      - "--api.dashboard=true"
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--ping=true"
+      - "--ping.entrypoint=web"
+    ports:
+      - "8000:80"
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: ktcrm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ktcrm
+      POSTGRES_USER: ktcrm
+      POSTGRES_PASSWORD: ktcrm
+
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_preload_libraries=pg_stat_statements"
+      - "-c"
+      - "pg_stat_statements.track=all"
+      - "-c"
+      - "track_io_timing=on"
+      - "-c"
+      - "log_min_duration_statement=500"
+      - "-c"
+      - "log_connections=on"
+      - "-c"
+      - "log_disconnections=on"
+    volumes:
+      - ./docker-data/pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ktcrm -d ktcrm"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: ktcrm-redis
+    restart: unless-stopped
+    volumes:
+      - ./docker-data/redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ktcrm-web
+    user: root   # dev only: the code folder is bind-mounted from your machine
+    restart: unless-stopped
+    command: daphne -b 0.0.0.0 -p 8000 config.asgi:application
+    volumes:
+      - ./:/app
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings
+      DJANGO_DEBUG: "1"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,0.0.0.0,kt-crm.apptutor.in"
+      DJANGO_MIGRATE_ON_START: "1"
+      WEBHOOK_TOKEN: "change-me"   # dev only; production sets a real token in /opt/ktcrm/.env
+      POSTGRES_DB: ktcrm
+      POSTGRES_USER: ktcrm
+      POSTGRES_PASSWORD: ktcrm
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      PRESENCE_LAST_SEEN_TTL_SECONDS: "90"
+      PRESENCE_HEARTBEAT_SECONDS: "15"
+      PRESENCE_SYNC_INTERVAL_SECONDS: "15"
+      INTEGRATIONS_USE_CELERY: "1"
+      LEADS_USE_CELERY: "1"
+      SMARTFLO_TOKEN: "${SMARTFLO_TOKEN}"
+      AUDIO_PROXY_HOST : ${AUDIO_PROXY_HOST}
+      AUDIO_PROXY_PORT : ${AUDIO_PROXY_PORT}
+      AUDIO_PROXY_USERNAME : ${AUDIO_PROXY_USERNAME}
+      AUDIO_PROXY_PASSWORD : ${AUDIO_PROXY_PASSWORD}
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ktcrm-web.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.ktcrm-web.entrypoints=web"
+      - "traefik.http.services.ktcrm-web.loadbalancer.server.port=8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=5)\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  celery-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ktcrm-celery-worker
+    user: root   # dev only: the code folder is bind-mounted from your machine
+    restart: unless-stopped
+    command: celery -A config worker -l info
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings
+      DJANGO_DEBUG: "1"
+      POSTGRES_DB: ktcrm
+      POSTGRES_USER: ktcrm
+      POSTGRES_PASSWORD: ktcrm
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      PRESENCE_LAST_SEEN_TTL_SECONDS: "90"
+      PRESENCE_HEARTBEAT_SECONDS: "15"
+      PRESENCE_SYNC_INTERVAL_SECONDS: "15"
+      INTEGRATIONS_USE_CELERY: "1"
+      LEADS_USE_CELERY: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ktcrm-celery-beat
+    user: root   # dev only: the code folder is bind-mounted from your machine
+    restart: unless-stopped
+    command: celery -A config beat -l info --schedule /var/run/celery/celerybeat-schedule
+    volumes:
+      - ./docker-data/celerybeat_data:/var/run/celery
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings
+      DJANGO_DEBUG: "1"
+      POSTGRES_DB: ktcrm
+      POSTGRES_USER: ktcrm
+      POSTGRES_PASSWORD: ktcrm
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      PRESENCE_LAST_SEEN_TTL_SECONDS: "90"
+      PRESENCE_HEARTBEAT_SECONDS: "15"
+      PRESENCE_SYNC_INTERVAL_SECONDS: "15"
+      INTEGRATIONS_USE_CELERY: "1"
+      LEADS_USE_CELERY: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy

@@ -1,0 +1,53 @@
+{% load unfold static %}
+
+<div class="bg-white border-b border-base-200 mb-6 px-4 z-40 dark:bg-base-900 dark:border-base-800 dark:text-font-default-dark {% element_classes 'header' %}">
+    <div class="{% if not cl.model_admin.list_fullwidth and is_fullwidth != "1" %}container{% endif %} flex items-center h-16 mx-auto py-4">
+        <div id="header-inner" class="flex items-center relative w-full">
+            <div class="flex items-center w-full">
+                {% block usertools %}
+                    {% if has_permission %}
+                        {% block welcome-msg %}
+                            {% include 'unfold/helpers/welcomemsg.html' %}
+                        {% endblock %}
+
+                        <div class="flex flex-row gap-4 items-center ml-auto">
+                            <button
+                                    type="button"
+                                    id="ktcrm-notification-bell"
+                                    class="ktcrm-notification-bell"
+                                    data-list-url="{% url 'notifications_list' %}"
+                                    data-websocket-path="/ws/agent/"
+                                    data-heartbeat-ms="15000"
+                                    data-call-script-url="{% static 'leads/admin/lead_call_action.js' %}"
+                                    data-call-style-url="{% static 'leads/admin/lead_call_action.css' %}"
+                                    data-toast-script-url="{% static 'utils/admin_toast.js' %}"
+                                    data-toast-style-url="{% static 'utils/admin_toast.css' %}"
+                                    aria-haspopup="true"
+                                    aria-expanded="false"
+                                    aria-label="Notifications"
+                                    title="Notifications"
+                                >
+                                    <span class="ktcrm-notification-bell__icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+                                            <path d="M9 18h6m-5 3h4m7-4H3l2-2v-4a7 7 0 1 1 14 0v4l2 2z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                    </span>
+                                    <span class="ktcrm-notification-bell__count is-hidden" id="ktcrm-notification-count">0</span>
+                                </button>
+                                <div id="ktcrm-notification-panel" class="ktcrm-notification-panel is-hidden" role="menu" aria-label="Pending actions">
+                                    <div class="ktcrm-notification-panel__header">Pending Actions</div>
+                                    <div id="ktcrm-notification-list" class="ktcrm-notification-panel__list">
+                                        <div class="ktcrm-notification-panel__empty">No pending actions.</div>
+                                    </div>
+                                </div>
+                            {% include 'unfold/helpers/userlinks.html' %}
+                        </div>
+                    {% endif %}
+                {% endblock %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'notifications/admin/realtime_notifications.js' %}"></script>
+<link rel="stylesheet" href="{% static 'notifications/admin/realtime_notifications.css' %}">

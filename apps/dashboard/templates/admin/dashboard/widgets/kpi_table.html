@@ -1,0 +1,22 @@
+<div class="widget-card">
+  <h3>{{ widget.label }}</h3>
+  <table class="kpi-breakdown">
+    <tbody>
+      {% for key, value in data.metrics.items %}
+      <tr>
+        <td>
+          {% if key == "auto_ftd_count" %}UnAssisted FTD Counts
+          {% elif key == "total_ftd_count" %}Total FTD Counts
+          {% elif key == "auto_ftd_amount" %}UnAssisted FTD Amount
+          {% elif key == "total_ftd_amount" %}Total FTD Amount
+          {% elif key == "avg_ftd_amount" %}Avg FTD Amount
+          {% elif key == "same_day_ftd_count" %}Same Day FTD Counts
+          {% elif key == "same_day_ftd_amount" %}Same Day FTD Amount
+          {% else %}{{ key }}{% endif %}
+        </td>
+        <td>{{ value }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

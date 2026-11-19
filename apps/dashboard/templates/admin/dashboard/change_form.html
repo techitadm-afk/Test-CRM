@@ -1,0 +1,94 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridstack@10.2.0/dist/gridstack.min.css">
+<link rel="stylesheet" href="{% static 'admin/css/vendor/select2/select2.css' %}">
+<link rel="stylesheet" href="{% static 'admin/css/autocomplete.css' %}">
+<link rel="stylesheet" href="{% static 'dashboard/admin/css/dashboard.css' %}">
+{% endblock extrastyle %}
+
+{% block extrahead %}
+{{ block.super }}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="{% static 'admin/js/vendor/select2/select2.full.min.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/gridstack@10.2.0/dist/gridstack-all.js"></script>
+<script src="{% static 'js/filterStorage.js' %}"></script>
+<script src="{% static 'dashboard/admin/js/filters.js' %}" defer></script>
+<script src="{% static 'dashboard/admin/js/widgets.js' %}" defer></script>
+<script src="{% static 'dashboard/admin/js/dashboard.js' %}" defer></script>
+<script src="{% static 'dashboard/admin/js/saved_filters.js' %}" defer></script>
+{% endblock extrahead %}
+
+{% block content %}
+<div class="dashboard-shell container mx-auto">
+  <div class="dashboard-header">
+    <h1 class="text-2xl font-semibold">Dashboard</h1>
+    <div class="dashboard-actions">
+      <button type="button" id="save-dashboard-layout" class="btn-primary" disabled>Save Layout</button>
+      <button type="button" id="reset-dashboard-layout" class="btn-secondary">Reset to Default</button>
+    </div>
+  </div>
+
+  <div class="dashboard-filter-card">
+    {% include "admin/dashboard/partials/filter_bar.html" %}
+  </div>
+
+  <div class="grid-stack dashboard-grid" id="dashboard-grid">
+    {% for widget in widgets %}
+    <div
+      class="grid-stack-item{% if not widget.visible %} hidden{% endif %}"
+      data-widget-key="{{ widget.key }}"
+      gs-id="{{ widget.key }}"
+      gs-x="{{ widget.x }}"
+      gs-y="{{ widget.y }}"
+      gs-w="{{ widget.w }}"
+      gs-h="{{ widget.h }}"
+      gs-min-w="{{ widget.min_width }}"
+      gs-min-h="{{ widget.min_height }}"
+    >
+      <div class="grid-stack-item-content">
+        <div class="widget-placeholder" data-widget-key="{{ widget.key }}">Loading...</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {{ layout|json_script:"dashboard-layout-data" }}
+  {{ default_layout|json_script:"dashboard-default-layout" }}
+  {{ filter_options|json_script:"dashboard-filter-options" }}
+  {{ saved_filters|json_script:"dashboard-saved-filters-data" }}
+  {{ saved_filter_form_url|json_script:"dashboard-saved-filter-form-url" }}
+
+  {# Save Filter modal #}
+  <div id="dashboard-save-filter-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      <div class="rounded-default border border-base-200 bg-white px-4 py-4 dark:border-base-700 dark:bg-base-900" style="min-width:320px;max-width:480px;">
+          <h3 class="mb-3 text-base font-semibold">Save Current Filter</h3>
+          <div class="mb-3">
+              <label class="mb-1 block text-xs font-medium" for="dashboard-save-filter-name">Filter name</label>
+              <input
+                  type="text"
+                  id="dashboard-save-filter-name"
+                  maxlength="255"
+                  placeholder="e.g. My saved dashboard filter"
+                  class="w-full rounded-default border border-base-200 px-3 py-2 dark:border-base-700 dark:bg-base-800"
+              >
+              <p id="dashboard-save-filter-error" class="mt-1 text-xs text-red-500 hidden"></p>
+          </div>
+          <div class="flex justify-end gap-2">
+              <button
+                  type="button"
+                  id="dashboard-save-filter-cancel"
+                  class="rounded-default border border-base-200 bg-base-50 px-3 py-2 text-base-800 hover:bg-base-100 dark:border-base-700 dark:bg-base-900 dark:text-base-100 dark:hover:bg-base-800"
+              >Cancel</button>
+              <button
+                  type="button"
+                  id="dashboard-save-filter-confirm"
+                  class="rounded-default border border-transparent bg-primary-600 px-3 py-2 text-white hover:bg-primary-600/80"
+              >Save</button>
+          </div>
+      </div>
+  </div>
+</div>
+{% endblock content %}

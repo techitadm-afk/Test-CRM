@@ -1,0 +1,50 @@
+/* Toggle switch for Accepting Leads column */
+.accepting-leads-switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 20px;
+}
+
+.accepting-leads-switch input.accepting-leads-toggle {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.accepting-leads-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: 0.3s;
+  border-radius: 20px;
+}
+
+.accepting-leads-slider:before {
+  position: absolute;
+  content: "";
+  height: 14px;
+  width: 14px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.3s;
+  border-radius: 50%;
+}
+
+.accepting-leads-switch input.accepting-leads-toggle:checked + .accepting-leads-slider {
+  background-color: #10b981;
+}
+
+.accepting-leads-switch input.accepting-leads-toggle:checked + .accepting-leads-slider:before {
+  transform: translateX(20px);
+}
+
+.accepting-leads-switch input.accepting-leads-toggle:disabled + .accepting-leads-slider {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

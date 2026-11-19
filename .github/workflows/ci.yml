@@ -1,0 +1,87 @@
+# CI: runs on every pull request and every push (except main, which deploy.yml tests itself).
+# Also called by deploy.yml, so nothing reaches production without passing it.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ktcrm
+          POSTGRES_USER: ktcrm
+          POSTGRES_PASSWORD: ktcrm
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ktcrm -d ktcrm"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DJANGO_SECRET_KEY: ci-only-not-a-real-secret
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ktcrm
+      POSTGRES_USER: ktcrm
+      POSTGRES_PASSWORD: ktcrm
+      REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 (same as the Dockerfile)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Set up Node.js (the report filter tests run JavaScript)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Django settings and models load
+        run: python manage.py check
+
+      - name: No model change is missing its migration file
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Collect static files (the admin pages need them in tests)
+        run: python manage.py collectstatic --noinput
+
+      - name: Run the test suite
+        run: python -m pytest -q
+
+  docker-build:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,100 @@
+{
+  "whatsapp_lead": {
+    "event": {
+      "id": "1078752000026992834",
+      "contact": {
+        "name": "Raman",
+        "mobile": "9999999999",
+        "email": null,
+        "language": null
+      },
+      "lead_source": "Whatsapp",
+      "campaign": {
+        "name": null,
+        "placement": null,
+        "ads": {
+          "ad_name": null,
+          "ad_set_name": null
+        }
+      },
+      "account_id": null,
+      "account_open_date": null
+    }
+  },
+  "after_otp_verification": {
+    "event": {
+      "id": "1078752000026992835",
+      "contact": {
+        "name": null,
+        "mobile": "8888888888",
+        "email": null,
+        "language": null
+      },
+      "lead_source": "Telegram",
+      "campaign": {
+        "name": null,
+        "placement": null,
+        "ads": {
+          "ad_name": null,
+          "ad_set_name": null
+        }
+      },
+      "account_id": null,
+      "account_open_date": null
+    }
+  },
+  "after_account_id": {
+    "event": {
+      "id": "1078752000026992836",
+      "contact": {
+        "name": "Aman Singh",
+        "mobile": "7777777777",
+        "email": "Aman@gmail.com",
+        "language": "Hindi"
+      },
+      "lead_source": "Meta",
+      "campaign": {
+        "name": null,
+        "placement": null,
+        "ads": {
+          "ad_name": null,
+          "ad_set_name": null
+        }
+      },
+      "account_id": "1021343",
+      "account_open_date": 1776017037
+
+    }
+  },
+  "after_otp_verification2": {
+    "event": {
+      "id": "1078752000026992835",
+      "contact": {
+        "name": "updated Name",
+        "mobile": "8888888888",
+        "email": "email@email.com",
+        "language": "Hindi"
+      },
+      "lead_source": "Meta",
+      "campaign": {
+        "name": "Yes",
+        "placement": null,
+        "ads": {
+          "ad_name": null,
+          "ad_set_name": null
+        }
+      },
+      "account_id": "123456",
+      "account_open_date": 1776017037
+    }
+  },
+  "ftd_update": {
+    "event": {
+      "id": "1078752000026992834",
+      "mobile": "9999999999",
+      "account_id": "12537489",
+      "ftd_amount": 5000,
+      "ftd_date": 1738474628
+    }
+  }
+}

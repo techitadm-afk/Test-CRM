@@ -1,0 +1,79 @@
+# KT CRM - infrastructure: Traefik, Postgres, Redis.
+# Rarely changes. Start once with:  docker compose -f docker-compose.infra.yml up -d
+# All values come from .env in this folder (chmod 600, root only).
+name: ${BRAND:?set BRAND in .env}-infra
+
+services:
+  traefik:
+    image: traefik:v3.7.0
+    restart: unless-stopped
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=${APP_NETWORK:?set APP_NETWORK in .env}"
+      - "--entrypoints.web.address=:80"
+      # Trust X-Forwarded-* only from the Docker bridge (nginx reaches Traefik through it).
+      - "--entrypoints.web.forwardedHeaders.trustedIPs=127.0.0.1/32,172.16.0.0/12"
+      - "--ping=true"
+    ports:
+      # 127.0.0.1 = reachable ONLY from this server (CloudPanel's nginx). Never publish on 0.0.0.0:
+      # Docker's firewall rules bypass CloudPanel/ufw, so a public port would skip Cloudflare entirely.
+      - "127.0.0.1:${TRAEFIK_PORT:?set TRAEFIK_PORT in .env}:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - app-network
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      # Used ONLY the first time, when docker-data/pg_data is empty. Changing them later does nothing.
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_preload_libraries=pg_stat_statements"
+      - "-c"
+      - "pg_stat_statements.track=all"
+      - "-c"
+      - "track_io_timing=on"
+      - "-c"
+      - "log_min_duration_statement=500"
+    shm_size: 256mb
+    volumes:
+      - ./docker-data/pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # appendonly = queued Celery jobs (e.g. reminders due later) survive a Redis restart.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - ./docker-data/redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    external: true
+    name: ${APP_NETWORK}

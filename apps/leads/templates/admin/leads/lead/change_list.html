@@ -1,0 +1,67 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/vendor/select2/select2.css' %}">
+    <link rel="stylesheet" href="{% static 'admin/css/autocomplete.css' %}">
+    <style>
+        #lead-unified-filter-root .lead-filter-panel {
+            margin-top: 0;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: max-height 180ms ease, opacity 180ms ease, margin-top 180ms ease;
+        }
+
+        #lead-unified-filter-root .lead-filter-panel.is-open {
+            margin-top: 0.25rem;
+            max-height: 2600px;
+            opacity: 1;
+        }
+    </style>
+
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="{% static 'admin/js/vendor/select2/select2.full.min.js' %}"></script>
+    <script src="{% static 'js/filterStorage.js' %}"></script>
+    <script>
+        (function() {
+            var hasQueryParams = window.location.search.indexOf("df_field_") >= 0;
+            if (!hasQueryParams) {
+                try {
+                    var stored = localStorage.getItem("leadsFilters");
+                    if (stored) {
+                        var initialRows = JSON.parse(stored);
+                        if (Array.isArray(initialRows) && initialRows.length) {
+                            var urlParams = new URLSearchParams(window.location.search);
+                            initialRows.forEach(function (row, idx) {
+                                var idxStr = String(idx + 1);
+                                urlParams.set("df_field_" + idxStr, row.field || "");
+                                urlParams.set("df_op_" + idxStr, row.op || "");
+                                if (row.value) urlParams.set("df_value_" + idxStr, row.value);
+                                if (row.value2) urlParams.set("df_value2_" + idxStr, row.value2);
+                            });
+                            window.location.replace("?" + urlParams.toString());
+                        }
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+        })();
+    </script>
+    <script src="{% static 'leads/admin/bulk_actions.js' %}"></script>
+    <script src="{% static 'leads/admin/saved_filters.js' %}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var actionSelect = document.querySelector('#changelist-form select[name="action"]');
+            if (actionSelect && window.__bulkActionsInit) {
+                window.__bulkActionsInit(actionSelect);
+            }
+        });
+    </script>
+{% endblock %}

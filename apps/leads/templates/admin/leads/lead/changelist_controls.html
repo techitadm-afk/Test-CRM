@@ -1,0 +1,885 @@
+{% load i18n static %}
+<div class="mb-4 rounded-default border border-base-200 bg-white px-4 py-3 dark:border-base-800 dark:bg-base-900" id="lead-unified-filter-root">
+    <form
+        id="lead-dynamic-filter-form"
+        method="get"
+        action="{{ lead_changelist_base_url }}"
+        class="flex flex-col gap-3"
+    >
+        {% for key, value in lead_dynamic_filter_hidden_query_items %}
+            <input type="hidden" name="{{ key }}" value="{{ value }}">
+        {% endfor %}
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <button
+                    type="button"
+                    id="lead-filter-toggle"
+                    aria-expanded="false"
+                    aria-controls="lead-filter-panel"
+                    class="font-medium inline-flex items-center gap-2 rounded-default border border-base-200 bg-base-50 px-3 py-2 text-base-800 hover:bg-base-100 dark:border-base-700 dark:bg-base-900 dark:text-base-100 dark:hover:bg-base-800"
+                >
+                    <span>{% trans "Filters" %}</span>
+                    <span id="lead-filter-toggle-icon" class="material-symbols-outlined md-18">expand_more</span>
+                </button>
+                <button
+                    type="button"
+                    id="lead-filter-add-row"
+                    class="font-medium inline-flex items-center gap-1 rounded-default border border-base-200 bg-base-50 px-3 py-2 text-base-800 hover:bg-base-100 dark:border-base-700 dark:bg-base-900 dark:text-base-100 dark:hover:bg-base-800"
+                >{% trans "Add Filter" %}</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button
+                    type="submit"
+                    id="lead-filter-apply"
+                    class="font-medium inline-flex items-center gap-1 rounded-default border border-transparent bg-primary-600 px-3 py-2 text-white hover:bg-primary-600/80"
+                >{% trans "Apply" %}</button>
+                <a
+                    id="lead-filter-clear"
+                    href="{{ lead_changelist_base_url }}"
+                    class="font-medium inline-flex items-center gap-1 rounded-default border border-base-200 bg-base-50 px-3 py-2 text-base-800 hover:bg-base-100 dark:border-base-700 dark:bg-base-900 dark:text-base-100 dark:hover:bg-base-800"
+                >{% trans "Clear" %}</a>
+                <button
+                    type="button"
+                    id="lead-refresh-btn"
+                    onclick="location.reload()"
+                    class="font-medium inline-flex items-center gap-1 rounded-default border border-base-200 bg-base-50 px-3 py-2 text-base-800 hover:bg-base-100 dark:border-base-700 dark:bg-base-900 dark:text-base-100 dark:hover:bg-base-800"
+                    title="{% trans 'Refresh' %}"
+                >
+                    <span class="material-symbols-outlined md-18">refresh</span>
+                </button>
+                {% if lead_export_url %}
+                <a
+                    id="lead-export-btn"
+                    href="{{ lead_export_url }}"
+                    class="font-medium inline-flex items-center gap-1 rounded-default border border-transparent bg-primary-600 px-3 py-2 text-white hover:bg-primary-600/80"
+                    title="{% trans 'Export to CSV' %}"
+                >
+                    <span class="material-symbols-outlined md-18">download</span>
+                    {% trans "Export" %}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div id="lead-filter-panel" class="lead-filter-panel">
+            <div id="lead-filter-rows" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4"></div>
+        </div>
+    </form>
+
+    <div class="mt-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div class="flex items-end gap-2">
+            <div
+                id="lead-column-pref-root"
+                class="lead-column-pref"
+                data-save-url="{{ lead_column_pref_save_url }}"
+                data-has-custom="{% if lead_has_custom_columns %}1{% else %}0{% endif %}"
+            >
+                <button
+                    type="button"
+                    id="lead-column-pref-toggle"
+                    class="font-medium inline-flex group items-center gap-1 relative rounded-default justify-center whitespace-nowrap cursor-pointer px-3 py-2 border border-base-200 bg-base-50 text-base-800 hover:bg-base-100 dark:border-base-700 dark:bg-base-900 dark:text-base-100 dark:hover:bg-base-800"
+                >{% trans "Columns" %}</button>
+                <div id="lead-column-pref-panel" class="lead-column-pref__panel is-hidden">
+                    <div class="lead-column-pref__head">
+                        <strong>{% trans "Customize Columns" %}</strong>
+                    </div>
+                    <p class="lead-column-pref__note">{% trans "Select visible columns, reorder them, and resize directly from the table header." %}</p>
+                    <ul id="lead-column-pref-list" class="lead-column-pref__list"></ul>
+                    <div class="lead-column-pref__actions">
+                        <button type="button" id="lead-column-pref-reset" class="font-medium inline-flex group items-center gap-1 relative rounded-default justify-center whitespace-nowrap cursor-pointer px-3 py-2 border border-base-200 bg-base-50 text-base-800 hover:bg-base-100 dark:border-base-700 dark:bg-base-900 dark:text-base-100 dark:hover:bg-base-800">{% trans "Reset default" %}</button>
+                        <button type="button" id="lead-column-pref-save" class="font-medium inline-flex group items-center gap-1 relative rounded-default justify-center whitespace-nowrap cursor-pointer px-3 py-2 border border-transparent bg-primary-600 text-white hover:bg-primary-600/80">{% trans "Save" %}</button>
+                    </div>
+                    <div id="lead-column-pref-error" class="lead-column-pref__error is-hidden"></div>
+                </div>
+                <script id="lead-column-options-data" type="application/json">{{ lead_column_options_json|safe }}</script>
+                <script id="lead-column-selected-data" type="application/json">{{ lead_selected_columns_json|safe }}</script>
+                <script id="lead-column-widths-data" type="application/json">{{ lead_column_widths_json|safe }}</script>
+            </div>
+
+            <form method="get" class="flex items-end gap-2">
+                {% for key, value in lead_per_page_hidden_query_items %}
+                    <input type="hidden" name="{{ key }}" value="{{ value }}">
+                {% endfor %}
+                <label class="flex flex-col gap-1">
+                    <span class="text-xs font-medium uppercase text-base-500">{% trans "Per Page" %}</span>
+                    <select name="per_page" onchange="this.form.submit()" class="border border-base-200 rounded-default px-3 py-2 dark:border-base-700 dark:bg-base-900">
+                        {% for size in lead_list_per_page_options %}
+                            <option value="{{ size }}" {% if lead_list_selected_per_page == size %}selected{% endif %}>{{ size }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </form>
+
+            <div class="flex items-end gap-2">
+                <label class="flex flex-col gap-1">
+                    <span class="text-xs font-medium uppercase text-base-500">{% trans "Select Count" %}</span>
+                    <input
+                        type="number"
+                        id="lead-select-count-input"
+                        min="1"
+                        step="1"
+                        placeholder="{% trans 'No.' %}"
+                        class="w-24 border border-base-200 rounded-default px-3 py-2 dark:border-base-700 dark:bg-base-900"
+                    >
+                </label>
+                <button
+                    type="button"
+                    id="lead-select-count-apply"
+                    data-select-url="{{ lead_select_count_url }}"
+                    class="font-medium inline-flex group items-center gap-1 relative rounded-default justify-center whitespace-nowrap cursor-pointer px-3 py-2 border border-base-200 bg-base-50 text-base-800 hover:bg-base-100 dark:border-base-700 dark:bg-base-900 dark:text-base-100 dark:hover:bg-base-800"
+                >{% trans "Select" %}</button>
+                <span id="lead-select-count-status" class="text-xs text-base-500"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Saved Filters sidebar panel #}
+<div class="mt-6 mb-4">
+    <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-medium uppercase text-base-500">{% trans "Saved Filters" %}</span>
+        <button
+            type="button"
+            id="lead-save-filter-btn"
+            class="text-xs font-medium inline-flex items-center gap-1 rounded-default border border-base-200 bg-base-50 px-2 py-1 text-base-800 hover:bg-base-100 dark:border-base-700 dark:bg-base-900 dark:text-base-100 dark:hover:bg-base-800"
+        >{% trans "+ Save Filter" %}</button>
+    </div>
+    <div id="lead-saved-filters-list" class="lead-saved-filter-grid">
+        {# populated by saved_filters.js #}
+    </div>
+</div>
+
+{# Save Filter modal #}
+<div id="lead-save-filter-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <div class="rounded-default border border-base-200 bg-white px-4 py-4 dark:border-base-700 dark:bg-base-900" style="min-width:320px;max-width:480px;">
+        <h3 class="mb-3 text-base font-semibold">{% trans "Save Current Filter" %}</h3>
+        <div class="mb-3">
+            <label class="mb-1 block text-xs font-medium" for="lead-save-filter-name">{% trans "Filter name" %}</label>
+            <input
+                type="text"
+                id="lead-save-filter-name"
+                maxlength="255"
+                placeholder="{% trans 'e.g. My hot leads' %}"
+                class="w-full rounded-default border border-base-200 px-3 py-2 dark:border-base-700 dark:bg-base-800"
+            >
+            <p id="lead-save-filter-error" class="mt-1 text-xs text-red-500 is-hidden"></p>
+        </div>
+        <div class="flex justify-end gap-2">
+            <button
+                type="button"
+                id="lead-save-filter-cancel"
+                class="rounded-default border border-base-200 bg-base-50 px-3 py-2 text-base-800 hover:bg-base-100 dark:border-base-700 dark:bg-base-900 dark:text-base-100 dark:hover:bg-base-800"
+            >{% trans "Cancel" %}</button>
+            <button
+                type="button"
+                id="lead-save-filter-confirm"
+                class="rounded-default border border-transparent bg-primary-600 px-3 py-2 text-white hover:bg-primary-600/80"
+            >{% trans "Save" %}</button>
+        </div>
+    </div>
+</div>
+
+<script id="lead-saved-filters-data" type="application/json">{{ lead_saved_filters_json|safe }}</script>
+<script id="lead-saved-filter-form-url" type="application/json">{{ lead_saved_filter_form_url|safe }}</script>
+
+<script id="lead-dynamic-filter-options" type="application/json">{{ lead_dynamic_filter_options_json|safe }}</script>
+<script id="lead-dynamic-filter-rows" type="application/json">{{ lead_dynamic_filter_rows_json|safe }}</script>
+<script id="lead-dynamic-filter-fields" type="application/json">{{ lead_dynamic_filter_fields_json|safe }}</script>
+<style>
+    #lead-filter-rows select[multiple] {
+        min-height: 40px;
+        max-height: 40px;
+    }
+    #lead-filter-rows .select2-container .select2-selection--multiple {
+        height: 40px;
+        overflow: hidden;
+    }
+    #lead-filter-rows .select2-container .select2-selection--multiple .select2-search__field {
+        border: 0 !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+        min-height: 24px;
+        margin-top: 0 !important;
+    }
+    #lead-filter-rows .select2-container .select2-selection--multiple .select2-selection__rendered {
+        display: flex !important;
+        flex-wrap: nowrap;
+        gap: 4px;
+        align-items: center;
+        overflow-x: auto;
+        overflow-y: hidden;
+        white-space: nowrap;
+        padding-bottom: 0 !important;
+    }
+    #lead-filter-rows .select2-container .select2-selection__choice {
+        margin-top: 0 !important;
+    }
+    #lead-filter-rows .select2-container--admin-autocomplete .select2-selection--multiple .select2-selection__choice {
+        background: color-mix(in srgb, var(--primary, #7c3aed) 12%, white);
+        border-color: color-mix(in srgb, var(--primary, #7c3aed) 30%, #d1d5db);
+        color: var(--body-fg, #1f2937);
+        border-radius: 999px;
+        padding: 2px 10px;
+    }
+    .lead-saved-filter-grid {
+        display: grid;
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+    @media (min-width: 640px) {
+        .lead-saved-filter-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 768px) {
+        .lead-saved-filter-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1024px) {
+        .lead-saved-filter-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1280px) {
+        .lead-saved-filter-grid {
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
+    }
+    .lead-saved-filter-card {
+        position: relative;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 36px;
+        padding: 6px 30px 6px 12px;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .lead-saved-filter-card:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+    }
+    .lead-saved-filter-card__name {
+        flex: 1 1 auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: left;
+        margin-right: 8px;
+    }
+    .lead-saved-filter-card__delete {
+        position: absolute;
+        top: 4px;
+        right: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        padding: 0;
+        border: none;
+        background: none;
+        cursor: pointer;
+        color: var(--secondary-fg, #6b7280);
+        z-index: 10;
+    }
+    .lead-saved-filter-card__delete:hover {
+        color: var(--error, #dc2626);
+    }
+    .lead-saved-filter-empty {
+        padding: 8px 12px;
+    }
+</style>
+
+<script>
+    (function () {
+        var filterForm = null;
+        var jQueryAvailable = null;
+        var select2Available = null;
+
+        function checkJQueryAndSelect2() {
+            if (jQueryAvailable !== null) return jQueryAvailable;
+            var $ = (window.django && window.django.jQuery) || window.jQuery || window.$;
+            jQueryAvailable = !!( $ && $.fn );
+            select2Available = jQueryAvailable && (typeof $.fn.select2 === "function");
+            return jQueryAvailable;
+        }
+
+        var FIELD_DEFS = {
+            name: { label: "Name", type: "text" },
+            ark_account_id: { label: "Account ID", type: "text" },
+            latest_remark: { label: "Latest Remark", type: "text" },
+            id: { label: "Lead ID", type: "number" },
+            ftd_amount: { label: "FTD Amount", type: "number" },
+            _call_attempts: { label: "Call Attempts", type: "number" },
+            account_open_date: { label: "Account Open Date", type: "date" },
+            created_at: { label: "Created At", type: "date" },
+            ftd_date: { label: "FTD Date", type: "date" },
+            assignment_date: { label: "Assignment Date", type: "date" },
+            last_called_at: { label: "Last Called At", type: "date" },
+            source: { label: "Source", type: "select" },
+            language: { label: "Language", type: "select" },
+            status: { label: "Status", type: "select" },
+            assigned_to: { label: "Assigned To", type: "select" },
+            is_assignable: { label: "Assignable", type: "select" },
+            assignment_rule: { label: "Assignment Rule", type: "select" },
+            team_leader: { label: "Team Leader", type: "select" },
+            previous_agent: { label: "Previous Agent", type: "select" },
+            team: { label: "Team", type: "select" }
+        };
+
+        var OPERATOR_DEFS = {
+            text: [
+                { value: "exact", label: "Is" },
+                { value: "icontains", label: "Contains" },
+                { value: "not_icontains", label: "Doesn't contain" },
+                { value: "is_empty", label: "Is empty" },
+                { value: "is_not_empty", label: "Is not empty" }
+            ],
+            number: [
+                { value: "exact", label: "=" },
+                { value: "ne", label: "!=" },
+                { value: "lt", label: "<" },
+                { value: "lte", label: "<=" },
+                { value: "gt", label: ">" },
+                { value: "gte", label: ">=" },
+                { value: "between", label: "Between" },
+                { value: "not_between", label: "Not between" },
+                { value: "is_empty", label: "Is empty" },
+                { value: "is_not_empty", label: "Is not empty" }
+            ],
+            date: [
+                { value: "on", label: "On" },
+                { value: "before", label: "Before" },
+                { value: "between", label: "Between" },
+                { value: "today", label: "Today" },
+                { value: "yesterday", label: "Yesterday" },
+                { value: "this_week", label: "This Week" },
+                { value: "this_month", label: "This Month" },
+                { value: "previous_week", label: "Previous Week" },
+                { value: "previous_month", label: "Previous Month" },
+                { value: "this_year", label: "This Year" },
+                { value: "is_empty", label: "Is empty" },
+                { value: "is_not_empty", label: "Is not empty" }
+            ],
+            select: [
+                { value: "exact", label: "Is" },
+                { value: "ne", label: "Is not" },
+                { value: "is_empty", label: "Is empty" },
+                { value: "is_not_empty", label: "Is not empty" }
+            ]
+        };
+
+        function parseJsonScript(id, fallback) {
+            var el = document.getElementById(id);
+            if (!el) {
+                return fallback;
+            }
+            try {
+                return JSON.parse(el.textContent || "");
+            } catch (err) {
+                return fallback;
+            }
+        }
+
+        function getFieldKeys() {
+            var backendFields = parseJsonScript("lead-dynamic-filter-fields", null);
+            if (Array.isArray(backendFields) && backendFields.length) {
+                return backendFields;
+            }
+            return Object.keys(FIELD_DEFS);
+        }
+
+        function ensureSelectDefaults(selectChoices) {
+            if (!selectChoices.is_assignable || !selectChoices.is_assignable.length) {
+                selectChoices.is_assignable = [
+                    { value: "1", label: "Yes" },
+                    { value: "0", label: "No" }
+                ];
+            }
+            if (!selectChoices.assignment_rule) {
+                selectChoices.assignment_rule = [];
+            }
+            return selectChoices;
+        }
+
+        function createOption(value, label, selected) {
+            var option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            if (selected) {
+                option.selected = true;
+            }
+            return option;
+        }
+
+        function initSelect2(selectEl) {
+            if (!selectEl) {
+                return;
+            }
+            // Use window.jQuery (has Select2) first, fall back to django.jQuery
+            var $ = window.jQuery || (window.django && window.django.jQuery) || window.$;
+            if (!$ || !$().select2) {
+                return;
+            }
+            var $el = $(selectEl);
+            if ($el.hasClass("select2-hidden-accessible")) {
+                $el.select2("destroy");
+            }
+            $el.select2({
+                theme: "admin-autocomplete",
+                width: "100%",
+                allowClear: !selectEl.multiple,
+                placeholder: selectEl.multiple ? "Select one or more" : "Select",
+                dropdownAutoWidth: true,
+                closeOnSelect: !selectEl.multiple
+            });
+            if (selectEl.multiple) {
+                $el.on("select2:close", function () {
+                    if (filterForm) filterForm.submit();
+                });
+            }
+        }
+
+        function getRowInputByKey(rowEl, key) {
+            return rowEl ? rowEl.querySelector('[data-df-key="' + key + '"]') : null;
+        }
+
+        function reindexFilterRows(container) {
+            if (!container) {
+                return;
+            }
+            var rows = Array.prototype.slice.call(container.querySelectorAll(".lead-df-row"));
+            rows.forEach(function (rowEl, idx) {
+                var index = idx + 1;
+                rowEl.setAttribute("data-row-index", String(index));
+                var fieldSelect = getRowInputByKey(rowEl, "df_field");
+                var operatorSelect = getRowInputByKey(rowEl, "df_op");
+                var valueInput = getRowInputByKey(rowEl, "df_value");
+                var value2Input = getRowInputByKey(rowEl, "df_value2");
+                if (fieldSelect) fieldSelect.name = "df_field_" + index;
+                if (operatorSelect) operatorSelect.name = "df_op_" + index;
+                if (valueInput) valueInput.name = "df_value_" + index;
+                if (value2Input) value2Input.name = "df_value2_" + index;
+            });
+        }
+
+        function updateRowValueControls(rowEl, selectChoices) {
+            var fieldSelect = getRowInputByKey(rowEl, "df_field");
+            var operatorSelect = getRowInputByKey(rowEl, "df_op");
+            var valueWrap = rowEl.querySelector(".lead-df-value-wrap");
+            if (!fieldSelect || !operatorSelect || !valueWrap) {
+                return;
+            }
+
+            var field = fieldSelect.value;
+            var meta = FIELD_DEFS[field];
+            if (!meta) {
+                return;
+            }
+            var operator = operatorSelect.value;
+            var currentValue = rowEl.getAttribute("data-value") || "";
+            var currentValue2 = rowEl.getAttribute("data-value2") || "";
+
+            valueWrap.innerHTML = "";
+            var valueInput;
+            var value2Input;
+
+            if (meta.type === "select") {
+                var selectedValues = String(currentValue || "").split(",").filter(Boolean);
+                valueInput = document.createElement("select");
+                valueInput.setAttribute("data-df-key", "df_value");
+                valueInput.className = "lead-df-select2 rounded-default border border-base-200 px-3 py-2 dark:border-base-700 dark:bg-base-900";
+                if (operator === "exact" || operator === "ne") {
+                    valueInput.multiple = true;
+                } else {
+                    valueInput.appendChild(createOption("", "All", !currentValue));
+                }
+                (selectChoices[field] || []).forEach(function (choice) {
+                    var isSelected = operator === "exact" || operator === "ne"
+                        ? selectedValues.indexOf(String(choice.value)) >= 0
+                        : String(choice.value) === currentValue;
+                    valueInput.appendChild(createOption(String(choice.value), String(choice.label), isSelected));
+                });
+            } else {
+                valueInput = document.createElement("input");
+                valueInput.setAttribute("data-df-key", "df_value");
+                valueInput.value = currentValue;
+                valueInput.className = "rounded-default border border-base-200 px-3 py-2 dark:border-base-700 dark:bg-base-900";
+                if (meta.type === "number") {
+                    valueInput.type = "number";
+                    valueInput.step = field === "ftd_amount" ? "0.01" : "1";
+                } else if (meta.type === "date") {
+                    valueInput.type = "date";
+                } else if (meta.type === "datetime-local") {
+                    valueInput.type = "datetime-local";
+                    if (currentValue) {
+                        try {
+                            var d = new Date(currentValue);
+                            if (!isNaN(d)) {
+                                var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+                                valueInput.value = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+                            }
+                        } catch(e) {}
+                    }
+                } else {
+                    valueInput.type = "text";
+                }
+            }
+
+            value2Input = document.createElement(meta.type === "select" ? "select" : "input");
+            value2Input.setAttribute("data-df-key", "df_value2");
+            value2Input.className = "rounded-default border border-base-200 px-3 py-2 dark:border-base-700 dark:bg-base-900";
+            if (meta.type === "number") {
+                value2Input.type = "number";
+                value2Input.step = field === "ftd_amount" ? "0.01" : "1";
+                value2Input.value = currentValue2;
+            } else if (meta.type === "date") {
+                value2Input.type = "date";
+                value2Input.value = currentValue2;
+            } else if (meta.type === "datetime-local") {
+                value2Input.type = "datetime-local";
+                value2Input.value = currentValue2;
+            } else if (meta.type === "select") {
+                value2Input.appendChild(createOption("", "All", !currentValue2));
+                (selectChoices[field] || []).forEach(function (choice) {
+                    value2Input.appendChild(createOption(String(choice.value), String(choice.label), String(choice.value) === currentValue2));
+                });
+            } else {
+                value2Input.type = "text";
+                value2Input.value = currentValue2;
+            }
+
+            var isBetween = operator === "between" || operator === "not_between";
+            var noValue = operator === "is_empty" || operator === "is_not_empty" || ["today", "yesterday", "this_week", "this_month", "previous_week", "previous_month", "this_year"].indexOf(operator) >= 0;
+
+            valueInput.disabled = noValue;
+            value2Input.disabled = noValue || !isBetween;
+            if (!isBetween) {
+                value2Input.classList.add("hidden");
+            }
+            if (noValue) {
+                valueInput.value = "";
+                value2Input.value = "";
+            } else if (!isBetween) {
+                value2Input.value = "";
+            }
+
+            valueWrap.appendChild(valueInput);
+            valueWrap.appendChild(value2Input);
+            if (valueInput.disabled) {
+                var hiddenValue = document.createElement("input");
+                hiddenValue.type = "hidden";
+                hiddenValue.setAttribute("data-df-key", "df_value");
+                hiddenValue.value = "";
+                valueWrap.appendChild(hiddenValue);
+            }
+            if (value2Input.disabled) {
+                var hiddenValue2 = document.createElement("input");
+                hiddenValue2.type = "hidden";
+                hiddenValue2.setAttribute("data-df-key", "df_value2");
+                hiddenValue2.value = "";
+                valueWrap.appendChild(hiddenValue2);
+            }
+            var parentRows = rowEl.parentElement;
+            if (parentRows) {
+                reindexFilterRows(parentRows);
+            }
+            if (meta.type === "select") {
+                // Select2 initialization with runtime check
+                initSelect2(valueInput);
+                if (isBetween) {
+                    initSelect2(value2Input);
+                }
+            }
+        }
+
+        // Auto-apply on value change: wrap updateRowValueControls to add change listeners
+        (function () {
+            var originalUpdateRowValueControls = updateRowValueControls;
+            updateRowValueControls = function (rowEl, selectChoices) {
+                originalUpdateRowValueControls(rowEl, selectChoices);
+                var valueInput = rowEl.querySelector('[data-df-key="df_value"]');
+                var value2Input = rowEl.querySelector('[data-df-key="df_value2"]');
+                // Use a delegate approach by adding listeners to the specific inputs
+                if (valueInput && !valueInput.dataset.autoSubmitBound) {
+                    valueInput.dataset.autoSubmitBound = "1";
+                    valueInput.addEventListener("change", function () {
+                        if (valueInput.tagName === "SELECT" && valueInput.multiple) {
+                            var selected = Array.prototype.slice.call(valueInput.selectedOptions || []).map(function (opt) {
+                                return opt.value;
+                            });
+                            rowEl.setAttribute("data-value", selected.join(","));
+                            return;
+                        } else {
+                            rowEl.setAttribute("data-value", valueInput.value || "");
+                        }
+                        window.setTimeout(function () {
+                            if (filterForm) filterForm.submit();
+                        }, 0);
+                    });
+                    var $ = (window.django && window.django.jQuery) || window.jQuery || window.$;
+                    if ($ && $.fn && typeof $.fn.select2 === "function") {
+                        $(valueInput).on("select2:select select2:unselect", function () {
+                            var selected = Array.prototype.slice.call(valueInput.selectedOptions || []).map(function (opt) {
+                                return opt.value;
+                            });
+                            rowEl.setAttribute("data-value", selected.join(","));
+                        });
+                    }
+                }
+                if (value2Input && !value2Input.dataset.autoSubmitBound) {
+                    value2Input.dataset.autoSubmitBound = "1";
+                    value2Input.addEventListener("change", function () {
+                        rowEl.setAttribute("data-value2", value2Input.value || "");
+                        window.setTimeout(function () {
+                            if (filterForm) filterForm.submit();
+                        }, 0);
+                    });
+                }
+            };
+        })();
+
+        function updateOperatorOptions(rowEl, selectChoices) {
+            var fieldSelect = getRowInputByKey(rowEl, "df_field");
+            var operatorSelect = getRowInputByKey(rowEl, "df_op");
+            if (!fieldSelect || !operatorSelect) {
+                return;
+            }
+            var field = fieldSelect.value;
+            var meta = FIELD_DEFS[field] || FIELD_DEFS.name;
+            var previousOp = rowEl.getAttribute("data-op") || "";
+
+            operatorSelect.innerHTML = "";
+            (OPERATOR_DEFS[meta.type] || []).forEach(function (opDef, idx) {
+                operatorSelect.appendChild(createOption(opDef.value, opDef.label, previousOp ? previousOp === opDef.value : idx === 0));
+            });
+            rowEl.setAttribute("data-op", operatorSelect.value);
+            updateRowValueControls(rowEl, selectChoices);
+        }
+
+        function createFilterRow(container, selectChoices, rowData) {
+            var data = rowData || {};
+            var field = String(data.field || "name");
+            if (!FIELD_DEFS[field]) {
+                field = "name";
+            }
+
+            var rowEl = document.createElement("div");
+            rowEl.className = "lead-df-row rounded-default border border-base-200 p-3 dark:border-base-700";
+            rowEl.setAttribute("data-op", String(data.op || ""));
+            rowEl.setAttribute("data-value", String(data.value || ""));
+            rowEl.setAttribute("data-value2", String(data.value2 || ""));
+
+            var header = document.createElement("div");
+            header.className = "mb-2 flex items-center justify-between";
+            var title = document.createElement("span");
+            title.className = "text-xs font-medium uppercase text-base-500";
+            title.textContent = "Filter";
+            var removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "rounded-default border border-base-200 px-2 py-1 text-xs text-base-700 hover:bg-base-100 dark:border-base-700 dark:text-base-200 dark:hover:bg-base-800";
+            removeBtn.textContent = "Remove";
+            header.appendChild(title);
+            header.appendChild(removeBtn);
+
+            var body = document.createElement("div");
+            body.className = "flex flex-col gap-2";
+
+            var fieldSelect = document.createElement("select");
+            fieldSelect.setAttribute("data-df-key", "df_field");
+            fieldSelect.className = "rounded-default border border-base-200 px-3 py-2 dark:border-base-700 dark:bg-base-900";
+            getFieldKeys().forEach(function (key) {
+                fieldSelect.appendChild(createOption(key, FIELD_DEFS[key].label, key === field));
+            });
+
+            var operatorSelect = document.createElement("select");
+            operatorSelect.setAttribute("data-df-key", "df_op");
+            operatorSelect.className = "rounded-default border border-base-200 px-3 py-2 dark:border-base-700 dark:bg-base-900";
+
+            var valueWrap = document.createElement("div");
+            valueWrap.className = "lead-df-value-wrap flex flex-col gap-2";
+
+            body.appendChild(fieldSelect);
+            body.appendChild(operatorSelect);
+            body.appendChild(valueWrap);
+            rowEl.appendChild(header);
+            rowEl.appendChild(body);
+            container.appendChild(rowEl);
+            reindexFilterRows(container);
+
+            updateOperatorOptions(rowEl, selectChoices);
+
+            fieldSelect.addEventListener("change", function () {
+                rowEl.setAttribute("data-op", "");
+                rowEl.setAttribute("data-value", "");
+                rowEl.setAttribute("data-value2", "");
+                updateOperatorOptions(rowEl, selectChoices);
+            });
+
+            operatorSelect.addEventListener("change", function () {
+                rowEl.setAttribute("data-op", operatorSelect.value);
+                updateRowValueControls(rowEl, selectChoices);
+                var noValueOperators = ["is_empty", "is_not_empty", "today", "yesterday", "this_week", "this_month", "previous_week", "previous_month", "this_year"];
+                if (noValueOperators.indexOf(operatorSelect.value) >= 0) {
+                    if (filterForm) filterForm.submit();
+                }
+            });
+
+            removeBtn.addEventListener("click", function () {
+                rowEl.remove();
+                if (!container.querySelector(".lead-df-row")) {
+                    createFilterRow(container, selectChoices, {});
+                    return;
+                }
+                reindexFilterRows(container);
+            });
+        }
+
+        function setCollapsed(panel, toggle, icon, collapsed) {
+            panel.classList.toggle("is-open", !collapsed);
+            toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+            if (icon) {
+                icon.textContent = collapsed ? "expand_more" : "expand_less";
+            }
+        }
+
+        function init() {
+            var form = document.getElementById("lead-dynamic-filter-form");
+            filterForm = form;
+            var panel = document.getElementById("lead-filter-panel");
+            var toggle = document.getElementById("lead-filter-toggle");
+            var icon = document.getElementById("lead-filter-toggle-icon");
+            var addRowBtn = document.getElementById("lead-filter-add-row");
+            var rowsContainer = document.getElementById("lead-filter-rows");
+            if (!form || !panel || !toggle || !rowsContainer || !addRowBtn) {
+                return;
+            }
+
+        var selectChoices = ensureSelectDefaults(parseJsonScript("lead-dynamic-filter-options", {}));
+            var initialRows = parseJsonScript("lead-dynamic-filter-rows", []);
+            if (Array.isArray(initialRows) && initialRows.length) {
+                initialRows.forEach(function (row) {
+                    createFilterRow(rowsContainer, selectChoices, row || {});
+                });
+            } else {
+                createFilterRow(rowsContainer, selectChoices, {});
+            }
+
+            // Function to save current filter state to localStorage
+            function saveCurrentLeadsFilters() {
+                if (!window.FilterStorage) return;
+                var currentRows = [];
+                var rowEls = document.querySelectorAll("#lead-filter-rows .lead-df-row");
+                rowEls.forEach(function (rowEl) {
+                    var field = rowEl.querySelector('[data-df-key="df_field"]');
+                    var op = rowEl.querySelector('[data-df-key="df_op"]');
+                    var value = rowEl.querySelector('[data-df-key="df_value"]');
+                    var value2 = rowEl.querySelector('[data-df-key="df_value2"]');
+                    if (field && field.value && op && op.value) {
+                        var val = "";
+                        if (value) {
+                            if (value.tagName === "SELECT" && value.multiple) {
+                                val = Array.prototype.slice.call(value.selectedOptions || []).map(function (opt) {
+                                    return opt.value;
+                                }).join(",");
+                            } else {
+                                val = value.value;
+                            }
+                        }
+                        currentRows.push({
+                            field: field.value,
+                            op: op.value,
+                            value: val,
+                            value2: value2 ? value2.value : ""
+                        });
+                    }
+                });
+                if (currentRows.length) {
+                    window.FilterStorage.save("leadsFilters", currentRows);
+                } else {
+                    window.FilterStorage.clear("leadsFilters");
+                }
+            }
+
+            setCollapsed(panel, toggle, icon, !(Array.isArray(initialRows) && initialRows.length));
+
+            toggle.addEventListener("click", function () {
+                setCollapsed(panel, toggle, icon, toggle.getAttribute("aria-expanded") === "true");
+            });
+
+            addRowBtn.addEventListener("click", function () {
+                setCollapsed(panel, toggle, icon, false);
+                createFilterRow(rowsContainer, selectChoices, {});
+                saveCurrentLeadsFilters();
+            });
+
+            // Listen for form submissions or change events to save filter
+            form.addEventListener("submit", saveCurrentLeadsFilters);
+            // On clear filter (button inside panel or if custom clear button is added)
+            var clearBtn = document.getElementById("lead-filter-clear");
+            if (clearBtn) {
+                clearBtn.addEventListener("click", function() {
+                    if (window.FilterStorage) {
+                        window.FilterStorage.clear("leadsFilters");
+                    }
+                });
+            }
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", init);
+            return;
+        }
+        init();
+
+        // Export button: preserve current filters/query params in export URL.
+        (function () {
+            var exportBtn = document.getElementById("lead-export-btn");
+            if (!exportBtn) return;
+            var exportBaseUrl = exportBtn.getAttribute("href") || "";
+
+            exportBtn.addEventListener("click", function (e) {
+                e.preventDefault();
+
+                var targetUrl = new URL(exportBaseUrl, window.location.origin);
+                var params = new URLSearchParams(window.location.search || "");
+                var keysToRemove = [];
+                params.forEach(function (_, key) {
+                    if (/^df_(field|op|value|value2)_\d+$/.test(key)) {
+                        keysToRemove.push(key);
+                    }
+                });
+                keysToRemove.forEach(function (key) {
+                    params.delete(key);
+                });
+
+                var rowEls = document.querySelectorAll("#lead-filter-rows .lead-df-row");
+                rowEls.forEach(function (rowEl, idx) {
+                    var idxStr = String(idx + 1);
+                    var field = rowEl.querySelector('[data-df-key="df_field"]');
+                    var op = rowEl.querySelector('[data-df-key="df_op"]');
+                    var value = rowEl.querySelector('[data-df-key="df_value"]');
+                    var value2 = rowEl.querySelector('[data-df-key="df_value2"]');
+                    var fieldValue = (field && field.value ? field.value : "").trim();
+                    var opValue = (op && op.value ? op.value : "").trim();
+                    var valueValue = value && value.value ? value.value : "";
+                    var value2Value = value2 && value2.value ? value2.value : "";
+                    if (!fieldValue || !opValue) {
+                        return;
+                    }
+                    params.set("df_field_" + idxStr, fieldValue);
+                    params.set("df_op_" + idxStr, opValue);
+                    if (valueValue !== "") params.set("df_value_" + idxStr, valueValue);
+                    if (value2Value !== "") params.set("df_value2_" + idxStr, value2Value);
+                });
+
+                targetUrl.search = params.toString();
+                window.location.assign(targetUrl.toString());
+            });
+        })();
+    })();
+</script>

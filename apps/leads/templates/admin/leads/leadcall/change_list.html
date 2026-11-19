@@ -1,0 +1,29 @@
+{% extends "admin/change_list.html" %}
+{% load i18n static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'main/admin/js/user_column_preferences.js' %}"></script>
+    <script src="{% static 'leads/admin/lead_call_columns.js' %}"></script>
+    <script src="{% static 'leads/admin/lead_call_audit.js' %}"></script>
+    <script src="{% static 'leads/admin/lead_call_filters.js' %}"></script>
+{% endblock %}
+
+{% block filters %}
+    <div class="flex items-center gap-2 lg:ml-auto md:mt-0">
+        {% if lead_call_export_url %}
+        <a
+            id="leadcall-export-btn"
+            href="{{ lead_call_export_url }}"
+            class="font-medium inline-flex items-center gap-1 rounded-default border border-transparent bg-primary-600 px-3 py-2 text-white hover:bg-primary-600/80 text-xs"
+            title="{% trans 'Export to CSV' %}"
+        >
+            <span class="material-symbols-outlined md-18">download</span>
+            {% trans "Export" %}
+        </a>
+        {% endif %}
+        {% include "unfold/helpers/column_chooser.html" with root_id="leadcall-column-preferences-root" data_script_id="leadcall-columns-data" widths_script_id="leadcall-column-widths-data" %}
+        {{ block.super }}
+    </div>
+{% endblock %}
+

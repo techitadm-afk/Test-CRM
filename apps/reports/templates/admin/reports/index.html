@@ -1,0 +1,112 @@
+{% extends "admin/base_site.html" %}
+{% load static reports_extras %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.dataTables.min.css">
+<link rel="stylesheet" href="{% static 'admin/css/vendor/select2/select2.css' %}">
+<link rel="stylesheet" href="{% static 'admin/css/autocomplete.css' %}">
+<link rel="stylesheet" href="{% static 'reports/admin/reports.css' %}">
+{% endblock extrastyle %}
+
+{% block extrahead %}
+{{ block.super }}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="{% static 'admin/js/vendor/select2/select2.full.min.js' %}"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.colVis.min.js"></script>
+<script src="{% static 'js/filterStorage.js' %}"></script>
+<script>
+  (function() {
+    var hasReportParams = window.location.search.indexOf("df_field_") >= 0;
+    var reportKey = "{{ selected_report }}";
+    if (!hasReportParams) {
+      try {
+        var stored = localStorage.getItem("reportsFilters_" + (reportKey || "default"));
+        if (stored) {
+          var initialRows = JSON.parse(stored);
+          if (Array.isArray(initialRows) && initialRows.length) {
+            var urlParams = new URLSearchParams(window.location.search);
+            initialRows.forEach(function (row, idx) {
+              var idxStr = String(idx + 1);
+              urlParams.set("df_field_" + idxStr, row.field || "");
+              urlParams.set("df_op_" + idxStr, row.op || "");
+              if (row.value) urlParams.set("df_value_" + idxStr, row.value);
+              if (row.value2) urlParams.set("df_value2_" + idxStr, row.value2);
+            });
+            window.location.replace("?" + urlParams.toString());
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  })();
+</script>
+<script src="{% static 'reports/admin/reports.js' %}" defer></script>
+{% if show_add_remark %}
+<script src="{% static 'reports/admin/add_remark_modal.js' %}" defer></script>
+{% endif %}
+{% endblock extrahead %}
+
+{% block content %}
+<div id="reports-root" data-refresh-ms="30000">
+  {% csrf_token %}
+  <h1>Reports</h1>
+  <form method="get" id="report-dynamic-filter-form" class="reports-dynamic-filter-box">
+    <div class="reports-df-actions">
+      <select name="report" onchange="this.form.submit()">
+        {% for k, r in reports.items %}
+        <option value="{{ k }}" {% if selected_report == k %}selected{% endif %}>{{ r.label }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" id="reports-filter-add-row">Add Filter</button>
+      <button type="submit">Apply</button>
+      <a id="report-filter-clear" href="?report={{ selected_report }}">Clear</a>
+      <a href="?{{ request.GET.urlencode }}&format=csv">CSV</a>
+      <a href="?{{ request.GET.urlencode }}&format=xlsx">Excel</a>
+    </div>
+    <div class="reports-df-actions" id="historical-date-row" style="display:none; margin-top:8px;">
+      <input type="hidden" name="date_required" value="1">
+      <label>Date:</label>
+      <select name="date_preset" id="historical-date-preset">
+        <option value="today" {% if date_preset == 'today' %}selected{% endif %}>Today</option>
+        <option value="yesterday" {% if date_preset == 'yesterday' %}selected{% endif %}>Yesterday</option>
+        <option value="this_week" {% if date_preset == 'this_week' %}selected{% endif %}>This Week</option>
+        <option value="this_month" {% if date_preset == 'this_month' %}selected{% endif %}>This Month</option>
+        <option value="custom" {% if date_preset == 'custom' %}selected{% endif %}>Custom</option>
+      </select>
+      <input type="date" name="start_date" id="historical-start-date" value="{{ start_date }}">
+      <input type="date" name="end_date" id="historical-end-date" value="{{ end_date }}">
+    </div>
+    <div id="reports-filter-rows" class="reports-filter-rows"></div>
+  </form>
+
+  {{ columns|json_script:"reports-columns" }}
+  {{ column_labels|json_script:"reports-column-labels" }}
+  {{ report_filter_options|json_script:"report-filter-options" }}
+  {{ report_filter_rows|json_script:"report-filter-rows" }}
+
+  {{ selected_report|json_script:"report-key-data" }}
+  {{ column_options_json|json_script:"report-columns-options-data" }}
+  {{ selected_columns_json|json_script:"report-selected-columns-data" }}
+  {{ selected_column_widths_json|json_script:"report-column-widths-data" }}
+  {{ report_column_pref_save_url|json_script:"report-column-pref-save-url" }}
+
+  <table id="reports-table" class="display" style="width:100%">
+    <thead>
+      <tr>{% for c in columns %}<th data-col="{{ c }}">{{ column_labels|get_item:c|default:c }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody id="reports-tbody">
+      {% for row in rows %}
+      <tr>{% for c in columns %}<td>{{ row|get_item:c }}</td>{% endfor %}</tr>
+      {% empty %}
+      <tr><td colspan="{{ columns|length }}">No data</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr id="reports-tfoot"></tr></tfoot>
+  </table>
+</div>
+{% endblock content %}

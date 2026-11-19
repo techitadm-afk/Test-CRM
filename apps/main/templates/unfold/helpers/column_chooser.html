@@ -1,0 +1,50 @@
+{% load i18n static %}
+
+<div id="{{ root_id|default:'column-preferences-root' }}" class="relative inline-block text-left">
+    <button
+        type="button"
+        data-column-toggle
+        class="{% if user_has_custom_columns %}bg-primary-600 border-primary-600 text-white{% else %}bg-white border-base-200 text-font-default-light hover:text-primary-600 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark dark:hover:text-primary-500{% endif %} border cursor-pointer flex font-medium gap-2 items-center px-3 py-2 rounded-default shadow-xs text-sm transition-colors"
+    >
+        <span>{% trans "Columns" %}</span>
+        <span class="material-symbols-outlined md-18 ml-auto">view_column</span>
+    </button>
+
+    <div
+        data-column-panel
+        class="hidden absolute left-0 z-50 mt-2 w-80 origin-top-left rounded-md bg-white dark:bg-gray-800 shadow-xl ring-1 ring-black ring-opacity-5 p-3 border border-gray-200 dark:border-gray-700"
+    >
+        <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-2 mb-2 select-none">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{% trans "Customize Columns" %}</h3>
+            <button type="button" data-column-close class="cursor-pointer text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-lg leading-none transition-colors p-1" title="Close">&times;</button>
+        </div>
+
+        <div data-column-error class="hidden mb-2 p-2 rounded bg-red-50 text-red-700 text-xs dark:bg-red-900/30 dark:text-red-300"></div>
+
+        <div data-column-list class="max-h-64 overflow-y-auto space-y-1 my-2 pr-1"></div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-gray-200 dark:border-gray-700 mt-2">
+            <button
+                type="button"
+                data-column-reset
+                class="cursor-pointer px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+                {% trans "Reset to Default" %}
+            </button>
+            <button
+                type="button"
+                data-column-save
+                class="cursor-pointer px-3.5 py-1.5 text-xs font-medium text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 rounded shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+                {% trans "Save" %}
+            </button>
+        </div>
+    </div>
+</div>
+
+<script id="{{ data_script_id|default:'columns-data' }}" type="application/json">
+    {{ user_column_preferences_data_json|safe }}
+</script>
+<script id="{{ widths_script_id|default:'column-widths-data' }}" type="application/json">
+    {{ user_column_widths_data_json|safe }}
+</script>

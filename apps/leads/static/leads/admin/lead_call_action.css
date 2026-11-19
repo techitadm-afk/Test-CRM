@@ -1,0 +1,348 @@
+#result_list tbody tr.lead-most-recent-call {
+  background-color: rgba(22, 163, 74, 0.15) !important;
+  border-left: 3px solid #16a34a !important;
+}
+
+#result_list tbody tr.lead-most-recent-call td {
+  color: #14532d !important;
+  font-weight: 700 !important;
+}
+
+#result_list tbody tr.lead-most-recent-call:hover {
+  background-color: rgba(22, 163, 74, 0.22) !important;
+}
+
+.js-smartflo-call-btn {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 0.375rem;
+  justify-content: center;
+  min-width: 2.25rem;
+  transition: transform 120ms ease, opacity 120ms ease, box-shadow 120ms ease;
+}
+
+#result_list tbody tr.js-ktcrm-row-nav {
+  cursor: pointer;
+}
+
+.js-smartflo-call-btn .smartflo-call__icon {
+  fill: currentColor;
+  height: 1rem;
+  width: 1rem;
+}
+
+.js-smartflo-call-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.js-smartflo-call-btn:active:not(:disabled),
+.js-smartflo-call-btn.is-pending {
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2);
+  transform: translateY(1px);
+}
+
+.js-smartflo-call-btn:disabled,
+.js-smartflo-call-btn.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.js-smartflo-call-btn .smartflo-call__spinner {
+  animation: smartflo-spin 0.8s linear infinite;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  display: inline-block;
+  height: 0.9rem;
+  width: 0.9rem;
+}
+
+.js-smartflo-call-btn .smartflo-call__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.smartflo-call-attempts-btn {
+  background: transparent;
+  border: 0;
+  color: var(--color-primary-600, #2563eb);
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.smartflo-call-attempts-btn:hover {
+  color: var(--color-primary-700, #1d4ed8);
+}
+
+@keyframes smartflo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.smartflo-call-modal__overlay {
+  align-items: center;
+  background: color-mix(in srgb, var(--color-base-900, #0f172a) 45%, transparent);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 9999;
+}
+
+.smartflo-call-modal__overlay.is-hidden {
+  display: none;
+}
+
+.smartflo-call-modal .is-hidden {
+  display: none !important;
+}
+
+.smartflo-call-modal {
+  background: var(--color-base-0, #fff);
+  border: 1px solid var(--color-base-200, #e5e7eb);
+  border-radius: 0.75rem;
+  box-shadow: 0 25px 60px color-mix(in srgb, var(--color-base-900, #0f172a) 28%, transparent);
+  color: var(--color-base-900, #111827);
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  max-width: 860px;
+  overflow: hidden;
+  width: min(860px, 96vw);
+}
+
+.smartflo-call-modal__header,
+.smartflo-call-modal__footer {
+  align-items: center;
+  border-bottom: 1px solid var(--color-base-200, #e5e7eb);
+  display: flex;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+}
+
+.smartflo-call-modal__footer {
+  background: var(--color-base-0, #fff);
+  border-bottom: 0;
+  border-top: 1px solid var(--color-base-200, #e5e7eb);
+  bottom: 0;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  position: sticky;
+}
+
+.smartflo-call-modal__footer button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.smartflo-call-modal__title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.smartflo-call-modal__close {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-size: 1.5rem;
+  line-height: 1;
+  padding: 0 0.25rem;
+}
+
+.smartflo-call-modal__body {
+  display: grid;
+  flex: 1;
+  gap: 1rem;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.smartflo-call-modal__grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.smartflo-call-modal__meta-grid {
+  background: var(--color-base-50, #f8fafc);
+  border: 1px solid var(--color-base-200, #e5e7eb);
+  border-radius: 0.5rem;
+  display: grid;
+  gap: 0.5rem 0.75rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0.625rem 0.75rem;
+}
+
+.smartflo-call-modal__meta-grid div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.smartflo-call-modal__meta-grid strong {
+  color: var(--color-base-500, #475569);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+
+.smartflo-call-modal__meta-grid span {
+  color: var(--color-base-900, #111827);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.smartflo-call-modal__field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.smartflo-call-modal__field span {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.smartflo-call-modal__field select,
+.smartflo-call-modal__field textarea {
+  background: var(--color-base-0, #fff);
+  border: 1px solid var(--color-base-300, #d1d5db);
+  color: var(--color-base-900, #111827);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  padding: 0.5rem 0.625rem;
+}
+
+.smartflo-call-modal__required {
+  color: var(--color-red-600, #dc2626);
+}
+
+.smartflo-call-modal__error {
+  background: color-mix(in srgb, var(--color-red-500, #ef4444) 14%, var(--color-base-0, #fff));
+  border: 1px solid color-mix(in srgb, var(--color-red-500, #ef4444) 40%, var(--color-base-200, #e5e7eb));
+  border-radius: 0.5rem;
+  color: var(--color-red-700, #991b1b);
+  font-size: 0.8rem;
+  padding: 0.5rem 0.625rem;
+}
+
+.smartflo-call-modal__error.is-hidden {
+  display: none;
+}
+
+.smartflo-call-modal__history h4 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem 0;
+}
+
+.smartflo-call-modal__history-scroll {
+  border: 1px solid var(--color-base-200, #e5e7eb);
+  border-radius: 0.5rem;
+  max-height: 230px;
+  overflow: auto;
+}
+
+.smartflo-call-modal__table {
+  border-collapse: collapse;
+  min-width: 100%;
+  width: 100%;
+}
+
+.smartflo-call-modal__table th,
+.smartflo-call-modal__table td {
+  border-bottom: 1px solid var(--color-base-100, #f1f5f9);
+  font-size: 0.78rem;
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.smartflo-call-modal__table th {
+  background: var(--color-base-50, #f8fafc);
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.smartflo-call-modal__reminder-section {
+  background: var(--color-base-50, #f8fafc);
+  border: 1px solid var(--color-base-200, #e5e7eb);
+  border-radius: 0.5rem;
+  display: grid;
+  gap: 0.625rem;
+  grid-template-columns: 1fr 1fr;
+  padding: 0.75rem;
+}
+
+.smartflo-call-modal__reminder-section input.smartflo-call-modal__reminder-when,
+.smartflo-call-modal__reminder-section textarea.smartflo-call-modal__reminder-note {
+  background: var(--color-base-0, #fff);
+  border: 1px solid var(--color-base-300, #d1d5db);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  padding: 0.5rem 0.625rem;
+  width: 100%;
+}
+
+.smartflo-call-modal__reminder-section textarea.smartflo-call-modal__reminder-note {
+  resize: vertical;
+}
+
+.smartflo-call-modal__reminder-section .smartflo-call-modal__reminder-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.smartflo-call-modal__quick-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+  padding-bottom: 0.5rem;
+}
+
+.smartflo-call-modal__quick-label {
+  font-size: 0.75rem;
+  color: var(--color-base-500, #475569);
+  margin-right: 0.25rem;
+}
+
+.smartflo-call-modal__quick-btn {
+  background: var(--color-base-100, #f1f5f9);
+  border: 1px solid var(--color-base-300, #d1d5db);
+  border-radius: 0.375rem;
+  color: var(--color-base-700, #374151);
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.4rem;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.smartflo-call-modal__quick-btn:hover {
+  background: var(--color-primary-100, #dbeafe);
+  border-color: var(--color-primary-400, #60a5fa);
+  color: var(--color-primary-700, #1d4ed8);
+}
+
+@media (max-width: 900px) {
+  .smartflo-call-modal__reminder-section .smartflo-call-modal__reminder-top {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .smartflo-call-modal__meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

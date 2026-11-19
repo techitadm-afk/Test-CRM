@@ -1,0 +1,47 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'ftd_bonus/admin/leaderboard.css' %}">{% endblock %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'ftd_bonus/admin/leaderboard.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="ftd-leaderboard-shell">
+  <div class="ftd-leaderboard-header">
+    <div>
+      <h1 class="ftd-leaderboard-title">FTD LeaderBoard</h1>
+      <p class="ftd-leaderboard-subtitle">Daily, weekly, and monthly incentive performance.</p>
+    </div>
+    <div class="ftd-header-actions">
+      <button id="ftd-leaderboard-sound" type="button" class="ftd-btn ftd-btn-secondary" style="margin-right: 8px;">
+        <span class="sound-icon">🔊</span> <span class="sound-text">Sound: On</span>
+      </button>
+      <button id="ftd-leaderboard-fullscreen" type="button" class="ftd-btn">Fullscreen</button>
+    </div>
+  </div>
+
+  <div class="ftd-leaderboard-grid">
+    <section class="ftd-panel ftd-panel--daily">
+      <div class="ftd-panel__heading">
+        <h2>Daily Leaderboard</h2>
+        <span>Top 10</span>
+      </div>
+      <div id="ftd-daily-table" class="ftd-table-wrap"></div>
+    </section>
+
+    <div class="ftd-stack">
+      <section class="ftd-panel">
+        <div class="ftd-panel__heading">
+          <h2>Weekly Leaderboard</h2>
+          <span>Top 3</span>
+        </div>
+        <div id="ftd-weekly-table" class="ftd-table-wrap"></div>
+      </section>
+      <section class="ftd-panel">
+        <div class="ftd-panel__heading">
+          <h2>Monthly Leaderboard</h2>
+          <span>Top 3</span>
+        </div>
+        <div id="ftd-monthly-table" class="ftd-table-wrap"></div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
