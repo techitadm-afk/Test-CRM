@@ -1,0 +1,181 @@
+# Deploy: push to main -> tests -> build image -> push to GitHub Container Registry
+#         -> wait for your approval -> deploy on the server (self-hosted runner) -> health check
+#         -> automatic rollback to the previous version if the new one is not healthy.
+# Zero downtime: web is replaced with "docker rollout" (new containers start and turn healthy
+# before the old ones are drained and removed). Needs the docker-rollout plugin on the server.
+# Rollback or redeploy by hand: Actions -> Deploy -> Run workflow -> enter an existing image tag.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Existing image tag to deploy (rollback/redeploy). Leave empty to build from the selected branch."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    if: ${{ !inputs.image_tag }}
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build and push image
+    needs: ci
+    if: ${{ !inputs.image_tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the image name and tag
+        id: meta
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "tag=$(date -u +%Y%m%d-%H%M)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to production
+    needs: build
+    if: ${{ always() && !cancelled() && (needs.build.result == 'success' || inputs.image_tag) }}
+    runs-on: [self-hosted, linux, ktcrm-prod]
+    environment:
+      name: production
+      url: https://crm.kwik.trade
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: /opt/ktcrm
+    env:
+      TAG: ${{ inputs.image_tag || needs.build.outputs.tag }}
+      DOMAIN: crm.kwik.trade
+      # Address the final check opens from outside. Without a domain yet: http://<VPS-IP>
+      PUBLIC_URL: https://crm.kwik.trade
+      DB_USER: ktcrm
+      DB_NAME: ktcrm
+    steps:
+      - name: Check the tag and .env
+        run: |
+          [[ "$TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || { echo "::error::Invalid image tag '$TAG'"; exit 1; }
+          docker rollout --help > /dev/null 2>&1 || { echo "::error::docker-rollout plugin is not installed on the server (deploy/README.md)"; exit 1; }
+          missing=$(grep -E '^(DJANGO_SECRET_KEY|POSTGRES_PASSWORD|WEBHOOK_TOKEN|SMARTFLO_TOKEN|LEAD_AGENT_WEBHOOK_TOKEN|IMAGE_REPO)=$' .env || true)
+          if [ -n "$missing" ]; then echo "::error::Empty values in /opt/ktcrm/.env: $missing"; exit 1; fi
+          # The app runs as uid 1000 and writes to these bind-mounted folders (uploads, beat schedule).
+          for d in docker-data/media docker-data/celerybeat_data; do
+            if [ ! -d "$d" ] || [ "$(stat -c %u "$d")" != 1000 ]; then
+              echo "::error::/opt/ktcrm/$d must exist and belong to uid 1000. Run: sudo mkdir -p /opt/ktcrm/$d && sudo chown -R 1000:1000 /opt/ktcrm/$d"; exit 1
+            fi
+          done
+          echo "IMAGE_REPO=$(grep '^IMAGE_REPO=' .env | cut -d= -f2)" >> "$GITHUB_ENV"
+          echo "PREV_TAG=$(grep '^IMAGE_TAG=' .env | cut -d= -f2)" >> "$GITHUB_ENV"
+          port=$(grep '^TRAEFIK_PORT=' .env | cut -d= -f2)
+          echo "TRAEFIK_PORT=${port:-8181}" >> "$GITHUB_ENV"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the image
+        run: docker pull "$IMAGE_REPO:$TAG"
+
+      - name: Back up the database
+        run: |
+          file="backups/db-before-$TAG.dump"
+          docker compose -f docker-compose.infra.yml exec -T postgres pg_dump -U "$DB_USER" -d "$DB_NAME" -Fc --no-owner > "$file"
+          docker compose -f docker-compose.infra.yml exec -T postgres pg_restore -l < "$file" > /dev/null
+          ls -lh "$file"
+
+      - name: Switch the version and run migrations
+        id: switch
+        run: |
+          sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$TAG/" .env
+          grep '^IMAGE_TAG=' .env
+          docker compose -f docker-compose.app.yml run --rm --no-deps -T -l traefik.enable=false web python manage.py migrate --noinput
+
+      - name: Roll out web without downtime, then restart worker and beat
+        run: |
+          if [ -z "$(docker compose -f docker-compose.app.yml ps -q web)" ]; then
+            echo "No web containers running yet (first deploy): plain start"
+            docker compose -f docker-compose.app.yml up -d --remove-orphans
+          else
+            docker rollout -f docker-compose.app.yml -t 180 --pre-stop-hook "touch /tmp/drain && sleep 25" web
+            docker compose -f docker-compose.app.yml up -d --no-deps celery-worker celery-beat
+          fi
+
+      - name: Wait until every web container is healthy
+        run: |
+          for i in $(seq 1 60); do
+            ids=$(docker compose -f docker-compose.app.yml ps -q web)
+            healthy=1
+            for id in $ids; do
+              [ "$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")" = healthy ] || healthy=0
+            done
+            if [ -n "$ids" ] && [ "$healthy" = 1 ] && curl -fsS -o /dev/null -H "Host: $DOMAIN" "http://127.0.0.1:$TRAEFIK_PORT/healthz"; then
+              echo "All web containers healthy after $((i * 3)) s"; exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::Web containers not healthy after 180 s"
+          docker compose -f docker-compose.app.yml logs --tail 50 web
+          exit 1
+
+      - name: Check the public site
+        run: curl -fsS --retry 5 --retry-delay 3 "$PUBLIC_URL/healthz"
+
+      - name: Record the release and remove old images
+        run: |
+          echo "$(date '+%F %T') $TAG (previous: ${PREV_TAG:-none}, run ${{ github.run_id }})" >> deploy-history.log
+          docker image ls "$IMAGE_REPO" --format '{{.Tag}}' | tail -n +4 | xargs -r -I{} docker image rm "$IMAGE_REPO:{}" || true
+          docker image prune -f > /dev/null
+          {
+            echo "### Deployed \`$TAG\`"
+            echo "Previous version: \`${PREV_TAG:-none}\`. To roll back: Actions -> Deploy -> Run workflow -> image_tag = \`${PREV_TAG:-<tag>}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Roll back to the previous version
+        if: ${{ failure() && steps.switch.outcome == 'success' && env.PREV_TAG != '' }}
+        run: |
+          echo "::warning::Deploy of $TAG failed - putting $PREV_TAG back (database migrations stay applied)"
+          sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$PREV_TAG/" .env
+          if [ -n "$(docker compose -f docker-compose.app.yml ps -q web)" ]; then
+            docker rollout -f docker-compose.app.yml -t 180 --pre-stop-hook "touch /tmp/drain && sleep 25" web || docker compose -f docker-compose.app.yml up -d web
+          else
+            docker compose -f docker-compose.app.yml up -d web
+          fi
+          docker compose -f docker-compose.app.yml up -d --no-deps celery-worker celery-beat
+          echo "### Deploy of \`$TAG\` failed; rolled back to \`$PREV_TAG\`" >> "$GITHUB_STEP_SUMMARY"
